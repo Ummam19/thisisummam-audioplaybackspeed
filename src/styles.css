@@ -6,17 +6,22 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --color-canvas: var(--canvas);
   --color-card: var(--card);
   --color-well: var(--well);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-caption: var(--caption);
   --color-line: var(--line);
   --color-dash: var(--dash);
+  --color-pill: var(--pill);
+  --color-pill-border: var(--pill-border);
+  --color-pill-text: var(--pill-text);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-on-accent: var(--on-accent);
+  --color-active-ring: var(--active-ring);
   --color-teal: var(--teal);
   --color-danger: var(--danger);
   --color-track: var(--track);
@@ -24,18 +29,36 @@
 }
 
 :root {
-  /* Dark theme: pure black surfaces + electric blue glow */
+  /* Dark theme: pure black surfaces + electric blue radial glow (referensi.css) */
   --canvas: #000000;
   --card: #000000;
-  --well: #050b16;
+  --well: #10192c;
   --ink: #ffffff;
   --muted: #c5ccd8;
+  --caption: #f2f4f8;
   --line: #2a6adf;
   --dash: #31486f;
+
+  /* Pill & Active states */
+  --pill: #10192c;
+  --pill-border: #3a4d6e;
+  --pill-text: #f4f7fb;
+  --active-a: #1a4ed8;
+  --active-b: #123a9c;
+  --active-ring: #6aa2ff;
+  --active-glow: rgba(47, 116, 255, 0.72);
+
+  /* Theme toggle tokens */
+  --theme-bg: #07142c;
+  --theme-border: #2a62d4;
+  --theme-on: #143ea3;
+  --icon: #ffffff;
 
   /* Glow & Lighting variables */
   --panel-glow: rgba(40, 120, 255, 0.62);
   --panel-glow-soft: rgba(24, 80, 220, 0.4);
+  --btn-glow: rgba(36, 110, 255, 0.62);
+  --dl-glow: rgba(22, 70, 170, 0.34);
   --shadow-card:
     0 0 0 1px rgba(110, 160, 255, 0.35),
     0 0 16px var(--panel-glow),
@@ -58,15 +81,33 @@
 html.light {
   --canvas: #eef3fa;
   --card: #ffffff;
-  --well: #f3f7fd;
-  --ink: #000000;
+  --well: #f7f9fd;
+  --ink: #0d1526;
   --muted: #3d4d66;
+  --caption: #152033;
   --line: #8eb4ef;
   --dash: #9db6dc;
+
+  /* Pill & Active states */
+  --pill: #f7f9fd;
+  --pill-border: #c5d4ea;
+  --pill-text: #162033;
+  --active-a: #2b6bff;
+  --active-b: #1d4fd7;
+  --active-ring: #7eb0ff;
+  --active-glow: rgba(47, 116, 255, 0.45);
+
+  /* Theme toggle tokens */
+  --theme-bg: #ffffff;
+  --theme-border: #b7cef2;
+  --theme-on: #2b6bff;
+  --icon: #0d1526;
 
   /* Light mode soft glow */
   --panel-glow: rgba(70, 130, 230, 0.22);
   --panel-glow-soft: rgba(70, 120, 210, 0.12);
+  --btn-glow: rgba(47, 116, 255, 0.38);
+  --dl-glow: rgba(47, 116, 255, 0.16);
   --shadow-card:
     0 0 0 1px rgba(90, 140, 230, 0.2),
     0 10px 30px rgba(30, 70, 150, 0.08),
@@ -87,16 +128,34 @@ html.light {
 @layer base {
   html,
   body {
-    height: 100%;
+    min-height: 100%;
   }
 
   body {
     margin: 0;
-    background: var(--canvas);
+    background:
+      radial-gradient(920px 480px at 12% -12%, rgba(40, 110, 255, 0.22), transparent 58%),
+      radial-gradient(740px 420px at 100% 0%, rgba(18, 60, 170, 0.2), transparent 55%),
+      var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
-    line-height: 1.5;
+    font-weight: 500;
+    line-height: 1.45;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
+  }
+
+  html.light body {
+    background:
+      radial-gradient(920px 480px at 12% -12%, rgba(47, 116, 255, 0.16), transparent 60%),
+      radial-gradient(700px 380px at 100% 0%, rgba(80, 140, 230, 0.12), transparent 55%),
+      var(--canvas);
+  }
+
+  button,
+  input,
+  textarea {
+    font-family: inherit;
   }
 
   button:not(:disabled),
@@ -109,101 +168,106 @@ html.light {
     cursor: not-allowed;
   }
 
-  button:focus-visible {
-    outline: 2px solid #6aa2ff;
+  button:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--active-ring);
     outline-offset: 3px;
+  }
+
+  ::selection {
+    background: rgba(47, 116, 255, 0.35);
+    color: var(--ink);
   }
 }
 
-/* Memastikan teks brand & judul ("thisisummam" / "audio playback speed changer") menjadi hitam di bright mode */
-html.light header,
-html.light header h1,
-html.light header p,
-html.light header span,
-html.light header .text-white,
-html.light header .text-muted,
-html.light .brand-title,
-html.light .app-subtitle {
-  color: #000000;
+/* Tipografi & kontras teks brand/header selaras dengan referensi.css */
+header h1,
+.brand-title {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: var(--ink);
 }
 
-/* Toggle switch Dark / Bright mode (pill container + tombol bulat navy saat terpilih) */
+header p,
+.app-subtitle {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #e4e8f0;
+}
+
+html.light header,
+html.light header h1,
+html.light header span,
+html.light header .text-white,
+html.light .brand-title {
+  color: var(--ink);
+}
+
+html.light header p,
+html.light header .text-muted,
+html.light .app-subtitle {
+  color: #31445f;
+}
+
+/* Toggle switch Dark / Bright mode (gaya .theme-switch referensi.css) */
 .theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 9999px;
-  background: var(--well);
-  border: 1px solid var(--line);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--theme-bg);
+  border: 1.5px solid var(--theme-border);
   box-shadow:
-    0 0 0 1px rgba(42, 106, 223, 0.2),
-    0 0 14px var(--panel-glow-soft);
+    0 0 0 1px rgba(90, 150, 255, 0.25),
+    0 0 16px rgba(40, 110, 255, 0.55);
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 html.light .theme-toggle {
-  background: #ffffff;
-  border-color: rgba(142, 180, 239, 0.65);
+  background: var(--theme-bg);
+  border-color: var(--theme-border);
   box-shadow:
-    0 0 0 1px rgba(90, 140, 230, 0.16),
-    0 6px 18px rgba(30, 70, 150, 0.08),
-    0 0 16px var(--panel-glow);
+    0 0 0 1px rgba(80, 140, 230, 0.18),
+    0 0 14px rgba(47, 116, 255, 0.22);
 }
 
 .theme-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 9999px;
-  border: 1px solid transparent;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
   background: transparent;
   color: var(--muted);
   transition:
     background 180ms ease,
     color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+    box-shadow 180ms ease;
 }
 
-.theme-toggle-btn:hover:not(.active):not([aria-pressed="true"]):not([data-active="true"]) {
+.theme-toggle-btn:hover:not(.active):not(.is-active):not([aria-pressed="true"]):not([data-active="true"]) {
   color: var(--ink);
-  background: rgba(42, 106, 223, 0.1);
 }
 
-/* State terpilih (selected) menggunakan palet navy */
 .theme-toggle-btn.active,
+.theme-toggle-btn.is-active,
 .theme-toggle-btn[aria-pressed="true"],
 .theme-toggle-btn[data-active="true"],
 .theme-toggle-btn[data-state="active"] {
   color: #ffffff;
-  background: linear-gradient(180deg, #12306a 0%, #0a1c40 100%);
-  border-color: #2a6adf;
-  box-shadow:
-    0 0 0 1px rgba(110, 160, 255, 0.25),
-    0 0 12px rgba(42, 106, 223, 0.5);
+  background: var(--theme-on);
+  box-shadow: 0 0 12px var(--active-glow);
 }
 
-html.light .theme-toggle-btn.active,
-html.light .theme-toggle-btn[aria-pressed="true"],
-html.light .theme-toggle-btn[data-active="true"],
-html.light .theme-toggle-btn[data-state="active"] {
-  color: #ffffff;
-  background: linear-gradient(180deg, #12306a 0%, #0a1c40 100%);
-  border-color: #17386f;
-  box-shadow:
-    0 4px 10px rgba(10, 28, 64, 0.28),
-    0 0 10px rgba(23, 56, 111, 0.22);
-}
-
-/* Panel dengan efek border biru menyala & outer glow */
+/* Panel utama dengan border biru menyala & outer glow */
 .panel {
+  position: relative;
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: 1.35rem;
+  border-radius: 22px;
   box-shadow: var(--shadow-card);
   transition: box-shadow 180ms ease, border-color 180ms ease;
 }
@@ -211,8 +275,9 @@ html.light .theme-toggle-btn[data-state="active"] {
 /* Angka kecepatan dengan warna aksen biru terang */
 .speed-num {
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   background: none;
-  color: #6aa2ff;
+  color: var(--active-ring);
   text-shadow: 0 0 16px rgba(47, 116, 255, 0.65);
 }
 
@@ -221,7 +286,7 @@ html.light .speed-num {
   text-shadow: none;
 }
 
-/* Tombol Convert dengan multi-layer neon blue glow & inner highlight */
+/* Tombol Convert (gaya .action-convert referensi.css) */
 .btn-convert {
   color: #ffffff;
   border: 1.5px solid #4d86f5;
@@ -235,24 +300,28 @@ html.light .speed-num {
   transition:
     box-shadow 180ms ease,
     filter 180ms ease,
-    transform 180ms ease,
-    opacity 180ms ease;
+    transform 180ms ease;
 }
 
 .btn-convert:not(:disabled):hover {
-  filter: brightness(1.1);
   transform: translateY(-1px);
+  filter: brightness(1.08);
 }
 
 .btn-convert:not(:disabled):active {
-  transform: translateY(0) scale(0.985);
+  transform: translateY(0);
 }
 
-.btn-convert:disabled {
-  opacity: 0.48;
-  box-shadow:
-    0 0 0 1px rgba(90, 140, 230, 0.2),
-    0 0 12px rgba(30, 90, 220, 0.25);
+.btn-convert:disabled:not(.is-busy):not([aria-busy="true"]) {
+  cursor: not-allowed;
+  filter: saturate(0.65) brightness(0.82);
+}
+
+.btn-convert.is-busy:disabled,
+.btn-convert[aria-busy="true"]:disabled {
+  opacity: 1;
+  cursor: progress;
+  filter: none;
 }
 
 html.light .btn-convert {
@@ -264,7 +333,7 @@ html.light .btn-convert {
     0 8px 20px rgba(29, 78, 216, 0.25);
 }
 
-/* Tombol Download dengan glow lembut saat siap (enabled) */
+/* Tombol Download (gaya .action-download referensi.css) */
 .btn-download {
   color: #d7deea;
   border: 1.5px solid #1c4d96;
@@ -276,26 +345,30 @@ html.light .btn-convert {
   transition:
     box-shadow 180ms ease,
     filter 180ms ease,
-    transform 180ms ease,
-    opacity 180ms ease;
+    transform 180ms ease;
+}
+
+.btn-download:disabled {
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .btn-download:not(:disabled) {
   color: #ffffff;
   border-color: #2c66d6;
   box-shadow:
-    0 0 0 1px rgba(120, 170, 255, 0.3),
-    0 0 18px rgba(36, 110, 255, 0.65),
-    0 0 36px rgba(30, 90, 255, 0.38);
+    0 0 0 1px rgba(120, 170, 255, 0.25),
+    0 0 16px var(--btn-glow),
+    0 0 36px rgba(30, 90, 255, 0.35);
 }
 
 .btn-download:not(:disabled):hover {
-  filter: brightness(1.12);
   transform: translateY(-1px);
+  filter: brightness(1.08);
 }
 
-.btn-download:disabled {
-  opacity: 0.45;
+.btn-download:not(:disabled):active {
+  transform: translateY(0);
 }
 
 html.light .btn-download {
@@ -334,7 +407,7 @@ html.light .btn-download:not(:disabled) {
 }
 
 .speed-range:focus-visible {
-  outline: 2px solid #6aa2ff;
+  outline: 2px solid var(--active-ring);
   outline-offset: 3px;
   border-radius: 999px;
 }
@@ -353,7 +426,7 @@ html.light .btn-download:not(:disabled) {
   margin-top: -8px;
   border-radius: 999px;
   background: #ffffff;
-  border: 3px solid #2a6adf;
+  border: 3px solid var(--line);
   box-shadow:
     0 0 0 4px rgba(47, 116, 255, 0.3),
     0 0 14px rgba(70, 140, 255, 0.85);
@@ -368,6 +441,13 @@ html.light .btn-download:not(:disabled) {
     0 0 18px rgba(70, 140, 255, 1);
 }
 
+html.light .speed-range::-webkit-slider-thumb {
+  border-color: #2b6bff;
+  box-shadow:
+    0 0 0 4px rgba(47, 116, 255, 0.2),
+    0 2px 8px rgba(29, 78, 216, 0.35);
+}
+
 .speed-range::-moz-range-track {
   height: 6px;
   background: transparent;
@@ -379,11 +459,18 @@ html.light .btn-download:not(:disabled) {
   height: 22px;
   border-radius: 999px;
   background: #ffffff;
-  border: 3px solid #2a6adf;
+  border: 3px solid var(--line);
   box-shadow:
     0 0 0 4px rgba(47, 116, 255, 0.3),
     0 0 14px rgba(70, 140, 255, 0.85);
   cursor: pointer;
+}
+
+html.light .speed-range::-moz-range-thumb {
+  border-color: #2b6bff;
+  box-shadow:
+    0 0 0 4px rgba(47, 116, 255, 0.2),
+    0 2px 8px rgba(29, 78, 216, 0.35);
 }
 
 .spin {
