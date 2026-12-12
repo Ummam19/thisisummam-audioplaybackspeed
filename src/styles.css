@@ -29,7 +29,7 @@
 }
 
 :root {
-  /* Dark theme: pure black surfaces + electric blue glow */
+  /* Dark theme: pure black surfaces + electric blue radial glow */
   --canvas: #000000;
   --card: #000000;
   --well: #10192c;
@@ -126,13 +126,6 @@ html.light {
 }
 
 @layer base {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
-  /* Fleksibilitas tinggi layar: min-height menggantikan height: 100% agar konten tidak terpotong */
   html,
   body {
     min-height: 100%;
@@ -140,7 +133,6 @@ html.light {
 
   body {
     margin: 0;
-    min-height: 100dvh;
     background:
       radial-gradient(920px 480px at 12% -12%, rgba(40, 110, 255, 0.22), transparent 58%),
       radial-gradient(740px 420px at 100% 0%, rgba(18, 60, 170, 0.2), transparent 55%),
@@ -162,7 +154,6 @@ html.light {
 
   button,
   input,
-  select,
   textarea {
     font-family: inherit;
   }
@@ -171,7 +162,6 @@ html.light {
   [role="button"]:not(:disabled),
   a[href] {
     cursor: pointer;
-    touch-action: manipulation;
   }
 
   button:disabled {
@@ -190,11 +180,14 @@ html.light {
   }
 }
 
-/* ==========================================================================
-   STRUKTUR LAYOUT FLEKSIBEL (Selaras dengan referensi.css)
-   ========================================================================== */
+/* =========================================================
+   STRUKTUR LAYOUT ADAPTIF (Identik dengan referensi.css)
+   Desktop (> 860px): 2 box sejajar kiri-kanan
+   Mobile (<= 860px): 2 box menumpuk atas-bawah
+   ========================================================= */
 
 .app {
+  box-sizing: border-box;
   width: min(1220px, 100%);
   margin: 0 auto;
   padding: 22px 18px 36px;
@@ -202,7 +195,6 @@ html.light {
   flex-direction: column;
   gap: 20px;
   min-height: 100vh;
-  min-height: 100dvh;
 }
 
 .topbar {
@@ -212,33 +204,76 @@ html.light {
   gap: 24px;
 }
 
-.controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-/* Grid 2 kolom yang tidak meluap saat diisi waveform atau teks panjang */
-.stage {
+/* Container 2 Box Adaptif */
+.stage,
+.panels-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   min-height: 418px;
+  align-items: stretch;
 }
 
+/* Mencegah konten panjang (nama file/waveform) merusak rasio 50:50 di desktop */
 .stage > *,
-.panel {
+.panels-grid > * {
   min-width: 0;
 }
 
-/* Tipografi & kontras teks brand/header dengan skala fluid */
+/* Panel Box */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 418px;
+  padding: 16px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+/* Dropzone / Area isi dalam panel kiri agar tinggi seimbang dengan panel kanan */
+.dropzone {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  min-height: 384px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--dash);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+  box-sizing: border-box;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.dropzone.is-hot,
+.dropzone[data-drag="true"] {
+  border-color: var(--active-ring);
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.dropzone:focus-within {
+  border-color: var(--active-ring);
+}
+
+/* Stack tombol aksi di bawah 2 panel */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Tipografi & kontras teks brand/header */
 header h1,
 .brand-title {
-  margin: 0;
-  font-size: clamp(1.75rem, 3vw, 2.125rem);
   font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 1;
@@ -247,8 +282,6 @@ header h1,
 
 header p,
 .app-subtitle {
-  max-width: 34rem;
-  font-size: clamp(0.95rem, 1.5vw, 1.125rem);
   font-weight: 500;
   letter-spacing: -0.02em;
   color: #e4e8f0;
@@ -275,7 +308,6 @@ html.light .app-subtitle {
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  flex-shrink: 0;
   background: var(--theme-bg);
   border: 1.5px solid var(--theme-border);
   box-shadow:
@@ -321,98 +353,8 @@ html.light .theme-toggle {
   box-shadow: 0 0 12px var(--active-glow);
 }
 
-/* Panel utama fleksibel dengan tinggi minimum adaptif */
-.panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 418px;
-  padding: 16px;
-  background: var(--card);
-  border: 1.5px solid var(--line);
-  border-radius: 22px;
-  box-shadow: var(--shadow-card);
-  transition: box-shadow 180ms ease, border-color 180ms ease;
-}
-
-/* Area dropzone fleksibel & aman untuk nama file panjang */
-.dropzone {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  min-height: 384px;
-  border-radius: 16px;
-  border: 1.5px dashed var(--dash);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  padding: 28px 20px;
-  overflow-wrap: anywhere;
-  transition: border-color 160ms ease, background 160ms ease;
-}
-
-.dropzone.is-hot {
-  border-color: var(--active-ring);
-  background: rgba(37, 99, 235, 0.08);
-}
-
-.dropzone:focus-within {
-  border-color: var(--active-ring);
-}
-
-.file-name,
-.drop-title {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-/* Grup & tombol preset kecepatan fleksibel (wrap otomatis di layar sempit) */
-.preset-switch {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.preset-btn {
-  min-width: 72px;
-  min-height: 42px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1.5px solid var(--pill-border);
-  background: var(--pill);
-  color: var(--pill-text);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  transition:
-    box-shadow 180ms ease,
-    border-color 180ms ease,
-    background 180ms ease,
-    transform 180ms ease;
-}
-
-.preset-btn:hover:not(.is-active):not([aria-pressed="true"]) {
-  border-color: var(--active-ring);
-}
-
-.preset-btn.is-active,
-.preset-btn[aria-pressed="true"] {
-  border-color: transparent;
-  color: #ffffff;
-  background: radial-gradient(120% 140% at 50% 40%, #2a6bff 0%, #1747c4 70%);
-  box-shadow:
-    0 0 0 1.5px #8eb6ff,
-    0 0 18px rgba(70, 140, 255, 0.95),
-    0 0 36px rgba(40, 110, 255, 0.75);
-}
-
-/* Angka kecepatan dengan skala fluid */
+/* Angka kecepatan dengan warna aksen biru terang */
 .speed-num {
-  font-size: clamp(2rem, 4vw, 2.75rem);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   background: none;
@@ -425,26 +367,9 @@ html.light .speed-num {
   text-shadow: none;
 }
 
-/* Wadah tombol aksi fleksibel */
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 /* Tombol Convert */
 .btn-convert {
-  width: 100%;
   min-height: 64px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: #ffffff;
   border: 1.5px solid #4d86f5;
   background: linear-gradient(180deg, #12306a 0%, #0a1c40 46%, #071226 100%);
@@ -492,17 +417,7 @@ html.light .btn-convert {
 
 /* Tombol Download */
 .btn-download {
-  width: 100%;
   min-height: 64px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: #d7deea;
   border: 1.5px solid #1c4d96;
   background: linear-gradient(180deg, #08152c 0%, #050d1a 100%);
@@ -555,36 +470,6 @@ html.light .btn-download:not(:disabled) {
   box-shadow:
     0 0 0 1px rgba(96, 165, 250, 0.35),
     0 0 16px rgba(47, 116, 255, 0.38);
-}
-
-/* Info format & privasi fleksibel (wrap otomatis) */
-.support-line,
-.privacy-line {
-  margin: 0;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.support-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 10px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.support-line span {
-  color: var(--ink);
-}
-
-.privacy-line {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.5;
 }
 
 /* Slider audio dengan thumb glow */
@@ -688,7 +573,6 @@ html.light .speed-range::-moz-range-thumb {
 
   .panel,
   .dropzone,
-  .preset-btn,
   .theme-toggle,
   .theme-toggle-btn,
   .btn-convert,
@@ -698,29 +582,21 @@ html.light .speed-range::-moz-range-thumb {
   }
 }
 
-/* ==========================================================================
-   RESPONSIVE BREAKPOINT (Tablet & Mobile <= 860px, sama dengan referensi.css)
-   ========================================================================== */
-
 @media (max-width: 860px) {
   .app {
     padding: 18px 14px 28px;
     gap: 16px;
+    min-height: 100vh;
   }
 
   .topbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-  }
-
-  .controls {
-    justify-content: flex-start;
     flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
   }
 
-  .stage {
+  .stage,
+  .panels-grid {
     grid-template-columns: 1fr;
     min-height: 0;
   }
@@ -730,16 +606,8 @@ html.light .speed-range::-moz-range-thumb {
     min-height: 280px;
   }
 
-  .preset-btn {
-    min-width: 60px;
-    padding: 8px 12px;
-    font-size: 13px;
-  }
-
   .btn-convert,
   .btn-download {
     min-height: 56px;
-    letter-spacing: 0.12em;
-    font-size: 16px;
   }
 }
