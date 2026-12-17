@@ -70,14 +70,14 @@ const ACCEPT = [
 
 function Spinner() {
   return (
-    <svg className="spin size-7 shrink-0" viewBox="0 0 36 36" aria-hidden="true">
-      <circle cx="18" cy="18" r="14" fill="none" stroke="var(--track)" strokeWidth="3.5" />
+    <svg className="spin" width="24" height="24" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="14" fill="none" stroke="var(--pill-border)" strokeWidth="3.5" />
       <circle
         cx="18"
         cy="18"
         r="14"
         fill="none"
-        stroke="var(--accent-2)"
+        stroke="var(--active-ring)"
         strokeWidth="3.5"
         strokeLinecap="round"
         strokeDasharray="26 88"
@@ -185,8 +185,8 @@ export function Converter() {
     const g = canvas.getContext("2d");
     if (!g) return;
     const styles = getComputedStyle(document.documentElement);
-    const c1 = styles.getPropertyValue("--wave-1").trim() || "#5b9dff";
-    const c2 = styles.getPropertyValue("--wave-2").trim() || "#c084fc";
+    const c1 = styles.getPropertyValue("--wave-1").trim() || "#123a9c";
+    const c2 = styles.getPropertyValue("--wave-2").trim() || "#6aa2ff";
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
     const grad = g.createLinearGradient(0, 0, w, 0);
@@ -296,7 +296,7 @@ export function Converter() {
     localStorage.setItem("uac-theme", next);
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", next === "light" ? "#e8edf7" : "#0c1022");
+      ?.setAttribute("content", next === "light" ? "#eef3fa" : "#000000");
     dirtyRef.current = true;
   }
 
@@ -562,183 +562,189 @@ export function Converter() {
   const showStage = Boolean(fileInfo) && (busy || peaks.length > 0 || usingRender);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 py-5">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight">
-          <div className="flex flex-col leading-tight">
-            <span className="text-xl font-bold text-white">
-            thisisummam
-            </span>
-            <span className="text-xs font-bold text-gray-400">
-            Audio Playback Speed Changer
-            </span>
+    <main className="app">
+      <header className="topbar">
+        <div>
+          <h1 className="brand-name">thisisummam</h1>
+          <p className="brand-sub">Audio Playback Speed Changer</p>
+        </div>
+
+        <div className="controls">
+          <div className="theme-switch" role="group" aria-label="Theme">
+            <button
+              type="button"
+              aria-label="Dark theme"
+              aria-pressed={theme === "dark"}
+              onClick={() => chooseTheme("dark")}
+              className={`theme-btn ${theme === "dark" ? "is-active" : ""}`}
+            >
+              <Moon />
+            </button>
+            <button
+              type="button"
+              aria-label="Light theme"
+              aria-pressed={theme === "light"}
+              onClick={() => chooseTheme("light")}
+              className={`theme-btn ${theme === "light" ? "is-active" : ""}`}
+            >
+              <Sun />
+            </button>
           </div>
-        </h1>
-        <div className="flex h-11 shrink-0 items-center rounded-full border border-line bg-well p-1" role="group" aria-label="Theme">
-          <button
-            type="button"
-            aria-label="Dark theme"
-            aria-pressed={theme === "dark"}
-            onClick={() => chooseTheme("dark")}
-            className={`flex size-9 items-center justify-center rounded-full ${theme === "dark" ? "bg-card text-ink" : "text-muted"}`}
-          >
-            <Moon className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Light theme"
-            aria-pressed={theme === "light"}
-            onClick={() => chooseTheme("light")}
-            className={`flex size-9 items-center justify-center rounded-full ${theme === "light" ? "bg-card text-ink" : "text-muted"}`}
-          >
-            <Sun className="size-4" />
-          </button>
         </div>
       </header>
 
-      <section className="panel p-4">
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          onDragEnter={(event) => {
-            if (!Array.from(event.dataTransfer.types).includes("Files")) return;
-            event.preventDefault();
-            dragDepth.current += 1;
-            setDragging(true);
-          }}
-          onDragOver={(event) => {
-            if (!Array.from(event.dataTransfer.types).includes("Files")) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "copy";
-          }}
-          onDragLeave={() => {
-            dragDepth.current = Math.max(0, dragDepth.current - 1);
-            if (dragDepth.current === 0) setDragging(false);
-          }}
-          onDrop={onDrop}
-          className={`flex min-h-44 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-4 py-6 text-center ${dragging ? "border-accent bg-well" : "border-dash"}`}
-        >
-          <span className="relative text-muted">
-            <FileUp className="size-12" strokeWidth={1.5} />
-            <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-card text-ink ring-1 ring-line">
-              <Plus className="size-3.5" />
-            </span>
-          </span>
-          <span className="text-sm font-medium text-ink">Drag & drop audio file here</span>
-          <span className="rounded-full bg-well px-4 py-2 text-sm font-semibold text-ink">atau Browse File</span>
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPT}
-          className="sr-only"
-          aria-label="Browse audio file"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void loadFile(file);
-          }}
-        />
-        {fileInfo && (
-          <div className="mt-3 flex items-center gap-2 px-1">
-            <p className="min-w-0 flex-1 truncate text-sm text-muted" title={fileInfo.name}>
-              {fileInfo.name} ({formatBytes(fileInfo.size)})
-            </p>
-            <button
-              type="button"
-              onClick={clearFile}
-              aria-label="Remove audio file"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted"
-            >
-              <X className="size-5" />
-            </button>
-          </div>
-        )}
-      </section>
-
-      <section className="panel px-4 pt-4 pb-3">
-        <h2 className="text-center text-base font-semibold">Adjust Playback Speed</h2>
-        <p className={`mt-2 text-center text-5xl font-extrabold tracking-tight ${speed === 0 ? "text-danger" : "speed-num"}`}>
-          {formatSpeed(speed)}
-        </p>
-        <p className="text-center text-sm font-medium text-muted">{modeLabel(speed)}</p>
-        <div className="relative mt-3 h-11">
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-track" />
-          <div
-            className="pointer-events-none absolute top-1/2 left-0 h-1.5 -translate-y-1/2 rounded-full"
-            style={{
-              width: `${speedRatio(speed) * 100}%`,
-              background: "linear-gradient(90deg, var(--accent), var(--accent-2))",
-            }}
-          />
-          <input
-            className="speed-range absolute inset-0"
-            type="range"
-            min={-5}
-            max={5}
-            step={0.1}
-            value={speed}
-            disabled={busy}
-            aria-label="Playback speed"
-            aria-valuetext={`${formatSpeed(speed)}, ${modeLabel(speed)}`}
-            onChange={(event) => applySpeed(Number(event.target.value))}
-            onDoubleClick={() => applySpeed(1)}
-          />
-        </div>
-        <div className="relative mt-1 h-10 text-xs text-muted tabular-nums">
-          <span className="absolute top-0 left-0">-5.0x</span>
+      <section className="stage">
+        <div className="panel">
           <button
             type="button"
-            disabled={busy}
-            onClick={() => applySpeed(1)}
-            className="absolute top-0 -translate-x-1/2 text-center leading-tight"
-            style={{ left: "60%" }}
-            aria-label="Reset playback speed to 1.0x normal"
+            onClick={() => inputRef.current?.click()}
+            onDragEnter={(event) => {
+              if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+              event.preventDefault();
+              dragDepth.current += 1;
+              setDragging(true);
+            }}
+            onDragOver={(event) => {
+              if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
+            }}
+            onDragLeave={() => {
+              dragDepth.current = Math.max(0, dragDepth.current - 1);
+              if (dragDepth.current === 0) setDragging(false);
+            }}
+            onDrop={onDrop}
+            className={`dropzone ${dragging ? "is-hot" : ""}`}
           >
-            <span className="block">1.0x</span>
-            <span className="block">Normal</span>
+            <span className="file-glyph">
+              <FileUp size={62} strokeWidth={1.5} />
+              <span className="plus-badge">
+                <Plus size={14} strokeWidth={2.5} />
+              </span>
+            </span>
+            <p className="drop-title">Drag &amp; drop audio file here</p>
+            <p className="browse-line">or Browse File</p>
+            {fileInfo && (
+              <p className="file-meta" title={fileInfo.name}>
+                {fileInfo.name} ({formatBytes(fileInfo.size)})
+              </p>
+            )}
           </button>
-          <span className="absolute top-0 right-0">+5.0x</span>
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ACCEPT}
+            className="file-input"
+            aria-label="Browse audio file"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void loadFile(file);
+            }}
+          />
+          {fileInfo && (
+            <div className="file-bar">
+              <p className="file-bar-name" title={fileInfo.name}>
+                {fileInfo.name} ({formatBytes(fileInfo.size)})
+              </p>
+              <button
+                type="button"
+                onClick={clearFile}
+                aria-label="Remove audio file"
+                className="icon-pill-btn"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          )}
         </div>
-        <p className="mt-1 text-center text-xs text-muted">Below zero plays in reverse. Pitch changes with speed.</p>
+
+        <div className="panel">
+          <div className="output">
+            <h2 className="output-title">Adjust Playback Speed</h2>
+
+            <div className="speed-readout">
+              <p className={`speed-num ${speed === 0 ? "is-danger" : ""}`}>
+                {formatSpeed(speed)}
+              </p>
+              <p className="speed-mode">{modeLabel(speed)}</p>
+            </div>
+
+            <div className="speed-control">
+              <div className="speed-slider-wrap">
+                <div className="speed-track-bg">
+                  <span
+                    className="speed-track-fill"
+                    style={{ width: `${speedRatio(speed) * 100}%` }}
+                  />
+                </div>
+                <input
+                  className="speed-range"
+                  type="range"
+                  min={-5}
+                  max={5}
+                  step={0.1}
+                  value={speed}
+                  disabled={busy}
+                  aria-label="Playback speed"
+                  aria-valuetext={`${formatSpeed(speed)}, ${modeLabel(speed)}`}
+                  onChange={(event) => applySpeed(Number(event.target.value))}
+                  onDoubleClick={() => applySpeed(1)}
+                />
+              </div>
+
+              <div className="speed-ticks">
+                <span className="speed-tick-min">-5.0x</span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => applySpeed(1)}
+                  className="speed-tick-reset"
+                  aria-label="Reset playback speed to 1.0x normal"
+                >
+                  <span style={{ display: "block" }}>1.0x</span>
+                  <span style={{ display: "block" }}>Normal</span>
+                </button>
+                <span className="speed-tick-max">+5.0x</span>
+              </div>
+            </div>
+
+            <p className="speed-hint">
+              Below zero plays in reverse. Pitch changes with speed.
+            </p>
+          </div>
+        </div>
       </section>
 
-      <button
-        type="button"
-        className="btn-convert flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold tracking-wide"
-        disabled={!canConvert}
-        onClick={() => void convert()}
-      >
-        {busy && peaks.length > 0 ? "CONVERTING..." : "CONVERT AUDIO"}
-        <RefreshCw className={`size-5 ${busy && peaks.length > 0 ? "spin" : ""}`} />
-      </button>
-
       {error && (
-        <p role="alert" className="text-center text-sm font-medium text-danger">
+        <p role="alert" className="error-banner">
           {error}
         </p>
       )}
 
       {showStage && (
-        <section className="panel p-4" aria-live="polite">
-          {busy && (
-            <div className="mb-3 flex items-center justify-center gap-3">
-              <Spinner />
-              <p className="text-base font-semibold">{busyLabel}</p>
+        <section className="progress-card" aria-live="polite">
+          {(busy || (!busy && usingRender && output)) && (
+            <div className="progress-row">
+              {busy && (
+                <p className="progress-label">
+                  <Spinner />
+                  <span>{busyLabel}</span>
+                </p>
+              )}
+              {!busy && usingRender && output && (
+                <p className="progress-label">
+                  <Check size={18} color="var(--active-ring)" />
+                  <span>Converted · {formatSpeed(output.speed)} · WAV</span>
+                </p>
+              )}
             </div>
           )}
-          {!busy && usingRender && output && (
-            <div className="mb-3 flex items-center justify-center gap-2">
-              <Check className="size-5 text-teal" />
-              <p className="text-base font-semibold">
-                Converted · {formatSpeed(output.speed)} · WAV
-              </p>
-            </div>
-          )}
+
           {peaks.length > 0 && (
             <>
               <div
-                className="rounded-2xl bg-well px-3 py-4"
+                className="wave-well"
                 role="slider"
                 aria-label="Playback position"
                 aria-valuemin={0}
@@ -754,44 +760,59 @@ export function Converter() {
                   seekRatio((event.clientX - rect.left) / rect.width);
                 }}
               >
-                <canvas ref={canvasRef} className="h-16 w-full" />
+                <canvas ref={canvasRef} className="wave-canvas" />
               </div>
-              <div className="mt-2 flex items-center justify-between gap-3">
+
+              <div className="progress-row">
                 <button
                   type="button"
-                  className="flex h-11 items-center gap-2 text-sm font-medium"
+                  className="format-btn"
                   disabled={!canPlay}
                   onClick={() => void togglePlay()}
                 >
-                  {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
-                  Play/Pause
+                  {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+                  <span>Play/Pause</span>
                 </button>
-                <p className="text-sm font-medium text-muted tabular-nums">{clock}</p>
+                <p className="file-meta" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  {clock}
+                </p>
               </div>
             </>
           )}
         </section>
       )}
 
-      {downloadReady && output ? (
-        <a
-          className="btn-download flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold tracking-wide"
-          href={output.url}
-          download={output.name}
-        >
-          <Download className="size-5" />
-          DOWNLOAD CONVERTED AUDIO
-        </a>
-      ) : (
+      <div className="actions">
         <button
           type="button"
-          disabled
-          className="btn-download flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold tracking-wide"
+          className={`action action-convert ${busy && peaks.length > 0 ? "is-busy" : ""}`}
+          disabled={!canConvert}
+          onClick={() => void convert()}
         >
-          <Download className="size-5" />
-          DOWNLOAD CONVERTED AUDIO
+          {busy && peaks.length > 0 ? "CONVERTING..." : "CONVERT AUDIO"}
+          <RefreshCw className={busy && peaks.length > 0 ? "spin" : ""} />
         </button>
-      )}
+
+        {downloadReady && output ? (
+          <a
+            className="action action-download is-ready"
+            href={output.url}
+            download={output.name}
+          >
+            <Download />
+            DOWNLOAD CONVERTED AUDIO
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="action action-download"
+          >
+            <Download />
+            DOWNLOAD CONVERTED AUDIO
+          </button>
+        )}
+      </div>
     </main>
   );
 }
