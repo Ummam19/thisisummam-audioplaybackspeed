@@ -106,7 +106,7 @@ function extensionOf(name: string): string {
   return ext && ext.length <= 5 ? ext : "bin";
 }
 
-/** Decode exotic containers to a 16-bit WAV blob the browser can play. */
+/** Decode exotic audio containers to a 16-bit WAV blob the browser can play. */
 export function decodeWithFfmpeg(file: File, bytes: ArrayBuffer, onProgress: ProgressFn): Promise<ArrayBuffer> {
   return enqueue(async () => {
     let ffmpeg: FfmpegApi;
@@ -137,6 +137,49 @@ export function decodeWithFfmpeg(file: File, bytes: ArrayBuffer, onProgress: Pro
       return copy;
     } catch {
       throw new Error("This audio format isn't supported on this device.");
+    } finally {
+      ffmpeg.off("progress", onExec);
+      await ffmpeg.deleteFile(input).catch(() => false);
+      await ffmpeg.deleteFile(output).catch(() => false);
+    }
+  });
+}
+
+/** Encode a 16-bit WAV buffer into an MP4 (AAC audio) container via FFmpeg. */
+export function encodeWavToMp4(
+  wavBytes: ArrayBuffer,
+  onProgress: (ratio: number) => void,
+): Promise<ArrayBuffer> {
+  return enqueue(async () => {
+    let ffmpeg: FfmpegApi;
+    try {
+      ffmpeg = await loadFfmpeg((_label, ratio) => onProgress(ratio * 0.25));
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`MP4 encoder couldn't load. ${detail}`);
+    }
+    const input = "encode_in.wav";
+    const output = "encode_out.mp4";
+    const onExec = ({ progress }: { progress: number }) => {
+      if (progress >= 0 && progress <= 1) onProgress(0.25 + progress * 0.75);
+    };
+    ffmpeg.on("progress", onExec);
+    try {
+      onProgress(0.25);
+      await ffmpeg.writeFile(input, new Uint8Array(wavBytes));
+      const code = await ffmpeg.exec(
+        ["-i", input, "-vn", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output],
+        120_000,
+      );
+      if (code !== 0) throw new Error("bad exit");
+      const data = await ffmpeg.readFile(output);
+      if (!(data instanceof Uint8Array) || data.byteLength < 64) throw new Error("empty");
+      const copy = new ArrayBuffer(data.byteLength);
+      new Uint8Array(copy).set(data);
+      onProgress(1);
+      return copy;
+    } catch {
+      throw new Error("Failed to encode audio to MP4.");
     } finally {
       ffmpeg.off("progress", onExec);
       await ffmpeg.deleteFile(input).catch(() => false);
