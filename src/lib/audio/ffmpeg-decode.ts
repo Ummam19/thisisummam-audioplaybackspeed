@@ -13,6 +13,9 @@ type FfmpegApi = {
   off: (event: "progress", cb: (ev: { progress: number }) => void) => void;
 };
 
+const FFMPEG_CORE_VERSION = "0.12.9";
+const CDN_ESM_BASE = `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${FFMPEG_CORE_VERSION}/dist/esm`;
+
 let ffmpegPromise: Promise<FfmpegApi> | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -23,10 +26,29 @@ function assetUrl(path: string): string {
   return `${prefix}${normalizedBase}${path.replace(/^\//, "")}`;
 }
 
-async function fetchBlobUrl(url: string, mime: string, onRatio: (ratio: number) => void): Promise<string> {
+function looksLikeHtml(bytes: Uint8Array): boolean {
+  const sample = new TextDecoder().decode(bytes.subarray(0, 64)).trimStart().toLowerCase();
+  return sample.startsWith("<!doctype") || sample.startsWith("<html");
+}
+
+function looksLikeWasm(bytes: Uint8Array): boolean {
+  return (
+    bytes.byteLength >= 4 &&
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x61 &&
+    bytes[2] === 0x73 &&
+    bytes[3] === 0x6d
+  );
+}
+
+async function fetchBytes(
+  url: string,
+  kind: "js" | "wasm",
+  onRatio: (ratio: number) => void,
+): Promise<ArrayBuffer> {
   let response: Response | undefined;
   try {
-    const cache = await caches.open("uac-ffmpeg-v1");
+    const cache = await caches.open("uac-ffmpeg-v2");
     const cached = await cache.match(url);
     if (cached) {
       response = cached;
@@ -48,26 +70,80 @@ async function fetchBlobUrl(url: string, mime: string, onRatio: (ratio: number) 
 
   const total = Number(response.headers.get("content-length") || 0);
   const reader = response.body?.getReader();
+  let merged: Uint8Array;
   if (!reader) {
-    const blob = await response.blob();
+    merged = new Uint8Array(await response.arrayBuffer());
     onRatio(1);
-    return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: mime }));
-  }
-  const chunks: ArrayBuffer[] = [];
-  let received = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) {
-      const copy = new ArrayBuffer(value.byteLength);
-      new Uint8Array(copy).set(value);
-      chunks.push(copy);
-      received += value.byteLength;
-      if (total > 0) onRatio(Math.min(1, received / total));
+  } else {
+    const chunks: Uint8Array[] = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        received += value.byteLength;
+        if (total > 0) onRatio(Math.min(1, received / total));
+      }
     }
+    merged = new Uint8Array(received);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    onRatio(1);
   }
-  onRatio(1);
-  return URL.createObjectURL(new Blob(chunks, { type: mime }));
+
+  if (kind === "js" && looksLikeHtml(merged)) {
+    throw new Error("ffmpeg-core.js returned HTML instead of JavaScript");
+  }
+  if (kind === "wasm" && !looksLikeWasm(merged)) {
+    throw new Error("ffmpeg-core.wasm is invalid or returned HTML");
+  }
+
+  const copy = new ArrayBuffer(merged.byteLength);
+  new Uint8Array(copy).set(merged);
+  return copy;
+}
+
+/**
+ * Ensure UMD ffmpeg-core.js also works if @ffmpeg/ffmpeg loads it inside an
+ * ES module worker (`import(coreURL)`), where `var createFFmpegCore` has no
+ * default export.
+ */
+function toModuleSafeCoreBlob(rawBytes: ArrayBuffer): string {
+  const source = new TextDecoder().decode(rawBytes);
+  const hasExport = /\bexport\s+default\b/.test(source);
+  const wrapped = hasExport
+    ? source
+    : `${source}\nexport default createFFmpegCore;\n`;
+  return URL.createObjectURL(new Blob([wrapped], { type: "text/javascript" }));
+}
+
+async function tryLoadFrom(
+  ffmpeg: FfmpegApi,
+  coreSource: string,
+  wasmSource: string,
+  onProgress: ProgressFn,
+  wrapAsEsm: boolean,
+): Promise<void> {
+  const coreBytes = await fetchBytes(coreSource, "js", () => {});
+  const wasmBytes = await fetchBytes(wasmSource, "wasm", (ratio) => {
+    onProgress("Loading format support...", 0.05 + ratio * 0.9);
+  });
+
+  const coreURL = wrapAsEsm
+    ? toModuleSafeCoreBlob(coreBytes)
+    : URL.createObjectURL(new Blob([coreBytes], { type: "text/javascript" }));
+  const wasmURL = URL.createObjectURL(new Blob([wasmBytes], { type: "application/wasm" }));
+
+  try {
+    await ffmpeg.load({ coreURL, wasmURL });
+  } finally {
+    URL.revokeObjectURL(coreURL);
+    URL.revokeObjectURL(wasmURL);
+  }
 }
 
 async function loadFfmpeg(onProgress: ProgressFn): Promise<FfmpegApi> {
@@ -75,18 +151,40 @@ async function loadFfmpeg(onProgress: ProgressFn): Promise<FfmpegApi> {
     ffmpegPromise = (async () => {
       onProgress("Loading format support...", 0.02);
       const { FFmpeg } = await import("@ffmpeg/ffmpeg");
-      const ffmpeg = new FFmpeg() as unknown as FfmpegApi;
-      const coreURL = await fetchBlobUrl(assetUrl("ffmpeg/ffmpeg-core.js"), "text/javascript", () => {});
-      const wasmURL = await fetchBlobUrl(assetUrl("ffmpeg/ffmpeg-core.wasm"), "application/wasm", (ratio) => {
-        onProgress("Loading format support...", 0.05 + ratio * 0.9);
-      });
-      await ffmpeg.load({ coreURL, wasmURL });
-      onProgress("Loading format support...", 1);
-      return ffmpeg;
+      const localCore = assetUrl("ffmpeg/ffmpeg-core.js");
+      const localWasm = assetUrl("ffmpeg/ffmpeg-core.wasm");
+
+      const attempts: Array<{ core: string; wasm: string; esm: boolean }> = [
+        // 1) Local file wrapped with `export default` for Vite ES module workers
+        { core: localCore, wasm: localWasm, esm: true },
+        // 2) Local file as classic UMD script (for classic workers / importScripts)
+        { core: localCore, wasm: localWasm, esm: false },
+        // 3) Official ESM build from CDN matching @ffmpeg/core 0.12.9
+        {
+          core: `${CDN_ESM_BASE}/ffmpeg-core.js`,
+          wasm: `${CDN_ESM_BASE}/ffmpeg-core.wasm`,
+          esm: true,
+        },
+      ];
+
+      let lastError: unknown;
+      for (const attempt of attempts) {
+        const ffmpeg = new FFmpeg() as unknown as FfmpegApi;
+        try {
+          await tryLoadFrom(ffmpeg, attempt.core, attempt.wasm, onProgress, attempt.esm);
+          onProgress("Loading format support...", 1);
+          return ffmpeg;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      const detail = lastError instanceof Error ? lastError.message : String(lastError);
+      throw new Error(`ffmpeg-load: ${detail}`);
     })().catch((error: unknown) => {
       ffmpegPromise = null;
       const detail = error instanceof Error ? error.message : String(error);
-      throw new Error(`ffmpeg-load: ${detail}`);
+      throw new Error(detail.startsWith("ffmpeg-load:") ? detail : `ffmpeg-load: ${detail}`);
     });
   }
   return ffmpegPromise;
