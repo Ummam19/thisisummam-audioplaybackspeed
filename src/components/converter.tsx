@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 import { Check, Download, FileUp, Moon, Pause, Play, Plus, RefreshCw, Sun, X } from "lucide-react";
 import {
-  bufferToWav,
+  bufferToMp4,
   decodeAudioFile,
   getAudioContext,
   peaksFromBuffer,
@@ -31,11 +31,7 @@ type Engine = {
   buffer: AudioBuffer | null;
 };
 
-const ACCEPT = [
-  "audio/*",
-  "video/mp4",
-  "video/webm",
-  "video/quicktime",
+const AUDIO_EXTENSIONS = [
   ".mp3",
   ".wav",
   ".wave",
@@ -45,9 +41,7 @@ const ACCEPT = [
   ".opus",
   ".m4a",
   ".aac",
-  ".mp4",
   ".m4b",
-  ".webm",
   ".wma",
   ".amr",
   ".aiff",
@@ -60,13 +54,21 @@ const ACCEPT = [
   ".ape",
   ".wv",
   ".spx",
-  ".3gp",
   ".au",
   ".snd",
   ".w64",
-  ".mov",
-  ".mkv",
-].join(",");
+];
+
+const ACCEPT = ["audio/*", ...AUDIO_EXTENSIONS].join(",");
+
+function isAudioFile(file: File): boolean {
+  if (file.type && file.type.startsWith("audio/")) return true;
+  if (file.type && (file.type.startsWith("video/") || file.type.startsWith("image/") || file.type.startsWith("text/"))) {
+    return false;
+  }
+  const lower = file.name.toLowerCase();
+  return AUDIO_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
 
 function Spinner() {
   return (
@@ -368,13 +370,8 @@ export function Converter() {
   }
 
   async function loadFile(file: File) {
-    if (
-      file.type.startsWith("image/") ||
-      file.type.startsWith("text/") ||
-      file.type === "application/pdf" ||
-      file.type === "application/zip"
-    ) {
-      setError("Drop an audio file.");
+    if (!isAudioFile(file)) {
+      setError("Only audio files are supported (MP3, WAV, FLAC, OGG, M4A, AAC, etc.).");
       return;
     }
     if (file.size > 400 * 1024 * 1024) {
@@ -449,14 +446,14 @@ export function Converter() {
     try {
       const rendered = await renderAtSpeed(original, nextSpeed, (ratio) => {
         if (job !== jobRef.current) return;
-        const pct = Math.min(92, Math.max(1, Math.round(ratio * 92)));
+        const pct = Math.min(70, Math.max(1, Math.round(ratio * 70)));
         setBusyLabel(`Converting... ${pct}%`);
       });
       if (job !== jobRef.current) return;
-      const blob = await bufferToWav(rendered, (ratio) => {
+      const blob = await bufferToMp4(rendered, (ratio) => {
         if (job !== jobRef.current) return;
-        const pct = Math.min(99, 92 + Math.round(ratio * 8));
-        setBusyLabel(`Converting... ${pct}%`);
+        const pct = Math.min(99, 70 + Math.round(ratio * 29));
+        setBusyLabel(`Encoding MP4... ${pct}%`);
       });
       if (job !== jobRef.current) return;
       if (outputRef.current) URL.revokeObjectURL(outputRef.current.url);
@@ -624,11 +621,7 @@ export function Converter() {
             </span>
             <p className="drop-title">Drag &amp; drop audio file here</p>
             <p className="browse-line">or Browse File</p>
-            {fileInfo && (
-              <p className="file-meta" title={fileInfo.name}>
-                {fileInfo.name} ({formatBytes(fileInfo.size)})
-              </p>
-            )}
+            <p className="file-meta">MP3, WAV, FLAC, OGG, M4A, AAC, OPUS &amp; more</p>
           </button>
           <input
             ref={inputRef}
@@ -710,7 +703,7 @@ export function Converter() {
             </div>
 
             <p className="speed-hint">
-              Below zero plays in reverse. Pitch changes with speed.
+              Below zero plays in reverse. Pitch changes with speed. Output format: MP4 (AAC).
             </p>
           </div>
         </div>
@@ -735,7 +728,7 @@ export function Converter() {
               {!busy && usingRender && output && (
                 <p className="progress-label">
                   <Check size={18} color="var(--active-ring)" />
-                  <span>Converted · {formatSpeed(output.speed)} · WAV</span>
+                  <span>Converted · {formatSpeed(output.speed)} · MP4</span>
                 </p>
               )}
             </div>
@@ -800,7 +793,7 @@ export function Converter() {
             download={output.name}
           >
             <Download />
-            DOWNLOAD CONVERTED AUDIO
+            DOWNLOAD MP4 AUDIO
           </a>
         ) : (
           <button
@@ -809,7 +802,7 @@ export function Converter() {
             className="action action-download"
           >
             <Download />
-            DOWNLOAD CONVERTED AUDIO
+            DOWNLOAD MP4 AUDIO
           </button>
         )}
       </div>
