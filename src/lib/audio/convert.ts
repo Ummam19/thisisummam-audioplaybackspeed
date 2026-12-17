@@ -1,4 +1,4 @@
-import { decodeWithFfmpeg } from "@/lib/audio/ffmpeg-decode";
+import { decodeWithFfmpeg, encodeWavToMp4 } from "@/lib/audio/ffmpeg-decode";
 import { resampleChannel, reverseChannel } from "@/lib/audio/resample";
 import { estimateWavBytes, outputByteLimit } from "@/lib/audio/speed";
 import { channelPeaks, encodeWav } from "@/lib/audio/wav";
@@ -207,6 +207,14 @@ export async function bufferToWav(buffer: AudioBuffer, onProgress: (ratio: numbe
   const channels: Float32Array[] = [];
   for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
   return encodeWav(channels, buffer.sampleRate, onProgress);
+}
+
+/** Render an AudioBuffer into an MP4 (AAC audio) Blob via FFmpeg. */
+export async function bufferToMp4(buffer: AudioBuffer, onProgress: (ratio: number) => void): Promise<Blob> {
+  const wavBlob = await bufferToWav(buffer, (ratio) => onProgress(ratio * 0.2));
+  const wavBytes = await wavBlob.arrayBuffer();
+  const mp4Bytes = await encodeWavToMp4(wavBytes, (ratio) => onProgress(0.2 + ratio * 0.8));
+  return new Blob([mp4Bytes], { type: "audio/mp4" });
 }
 
 export function peaksFromBuffer(buffer: AudioBuffer, bars = 140): number[] {
