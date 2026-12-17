@@ -145,8 +145,8 @@ export function decodeWithFfmpeg(file: File, bytes: ArrayBuffer, onProgress: Pro
   });
 }
 
-/** Encode a 16-bit WAV buffer into an MP4 (AAC audio) container via FFmpeg. */
-export function encodeWavToMp4(
+/** Encode a 16-bit WAV buffer into an MP3 file via FFmpeg (libmp3lame). */
+export function encodeWavToMp3(
   wavBytes: ArrayBuffer,
   onProgress: (ratio: number) => void,
 ): Promise<ArrayBuffer> {
@@ -156,10 +156,10 @@ export function encodeWavToMp4(
       ffmpeg = await loadFfmpeg((_label, ratio) => onProgress(ratio * 0.25));
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      throw new Error(`MP4 encoder couldn't load. ${detail}`);
+      throw new Error(`MP3 encoder couldn't load. ${detail}`);
     }
     const input = "encode_in.wav";
-    const output = "encode_out.mp4";
+    const output = "encode_out.mp3";
     const onExec = ({ progress }: { progress: number }) => {
       if (progress >= 0 && progress <= 1) onProgress(0.25 + progress * 0.75);
     };
@@ -168,7 +168,7 @@ export function encodeWavToMp4(
       onProgress(0.25);
       await ffmpeg.writeFile(input, new Uint8Array(wavBytes));
       const code = await ffmpeg.exec(
-        ["-i", input, "-vn", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output],
+        ["-i", input, "-vn", "-c:a", "libmp3lame", "-b:a", "192k", output],
         120_000,
       );
       if (code !== 0) throw new Error("bad exit");
@@ -179,7 +179,7 @@ export function encodeWavToMp4(
       onProgress(1);
       return copy;
     } catch {
-      throw new Error("Failed to encode audio to MP4.");
+      throw new Error("Failed to encode audio to MP3.");
     } finally {
       ffmpeg.off("progress", onExec);
       await ffmpeg.deleteFile(input).catch(() => false);
