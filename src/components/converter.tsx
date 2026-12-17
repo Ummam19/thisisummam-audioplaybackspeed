@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 import { Check, Download, FileUp, Moon, Pause, Play, Plus, RefreshCw, Sun, X } from "lucide-react";
 import {
-  bufferToMp4,
+  bufferToMp3,
   decodeAudioFile,
   getAudioContext,
   peaksFromBuffer,
@@ -450,10 +450,10 @@ export function Converter() {
         setBusyLabel(`Converting... ${pct}%`);
       });
       if (job !== jobRef.current) return;
-      const blob = await bufferToMp4(rendered, (ratio) => {
+      const blob = await bufferToMp3(rendered, (ratio) => {
         if (job !== jobRef.current) return;
         const pct = Math.min(99, 70 + Math.round(ratio * 29));
-        setBusyLabel(`Encoding MP4... ${pct}%`);
+        setBusyLabel(`Encoding MP3... ${pct}%`);
       });
       if (job !== jobRef.current) return;
       if (outputRef.current) URL.revokeObjectURL(outputRef.current.url);
@@ -703,7 +703,7 @@ export function Converter() {
             </div>
 
             <p className="speed-hint">
-              Below zero plays in reverse. Pitch changes with speed. Output format: MP4 (AAC).
+              Below zero plays in reverse. Pitch changes with speed. Output format: MP3.
             </p>
           </div>
         </div>
@@ -728,7 +728,7 @@ export function Converter() {
               {!busy && usingRender && output && (
                 <p className="progress-label">
                   <Check size={18} color="var(--active-ring)" />
-                  <span>Converted · {formatSpeed(output.speed)} · MP4</span>
+                  <span>Converted · {formatSpeed(output.speed)} · MP3</span>
                 </p>
               )}
             </div>
@@ -793,7 +793,7 @@ export function Converter() {
             download={output.name}
           >
             <Download />
-            DOWNLOAD MP4 AUDIO
+            DOWNLOAD MP3 AUDIO
           </a>
         ) : (
           <button
@@ -802,7 +802,7 @@ export function Converter() {
             className="action action-download"
           >
             <Download />
-            DOWNLOAD MP4 AUDIO
+            DOWNLOAD MP3 AUDIO
           </button>
         )}
       </div>
