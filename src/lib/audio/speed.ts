@@ -53,10 +53,10 @@ export function safeBaseName(filename: string): string {
 }
 
 export function outputFileName(filename: string, speed: number): string {
-  return `${safeBaseName(filename)}_${snapSpeed(speed).toFixed(1)}x.wav`;
+  return `${safeBaseName(filename)}_${snapSpeed(speed).toFixed(1)}x.mp4`;
 }
 
-/** Upper bound on the WAV we are willing to hold in memory on this device. */
+/** Upper bound on the intermediate WAV we are willing to hold in memory on this device. */
 export function outputByteLimit(): number {
   const nav = navigator as Navigator & { deviceMemory?: number };
   const mem = nav.deviceMemory;
