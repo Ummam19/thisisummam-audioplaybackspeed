@@ -43,3 +43,23 @@ export const Route = createRootRoute({
     </html>
   ),
 });
+
+import { useEffect } from "react";
+
+function ClickSound() {
+  useEffect(() => {
+    const audio = new Audio(`${import.meta.env.BASE_URL}click.mp3`);
+    audio.preload = "auto";
+
+    const handleClick = () => {
+      const sound = audio.cloneNode(true) as HTMLAudioElement;
+      sound.volume = audio.volume;
+      sound.play().catch(() => {});
+    };
+
+    document.addEventListener("click", handleClick, true);
+    return () => document.removeEventListener("click", handleClick, true);
+  }, []);
+
+  return null;
+}
