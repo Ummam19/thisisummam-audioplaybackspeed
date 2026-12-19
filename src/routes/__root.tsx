@@ -52,8 +52,6 @@ export const Route = createRootRoute({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <HeadContent />
       </head>
-ini ditaruh di mana, jelaskan rinci ya.
-
 <body>
   <ClickSound />
   <PreviewHostBridge />
