@@ -4,6 +4,7 @@
     { "source": "/audioplaybackspeed/assets/:path*", "destination": "/assets/:path*" },
     { "source": "/audioplaybackspeed/ffmpeg/:path*", "destination": "/ffmpeg/:path*" },
     { "source": "/audioplaybackspeed/favicon.svg", "destination": "/favicon.svg" },
-    { "source": "/audioplaybackspeed/__grok/:path*", "destination": "/__grok/:path*" }
+    { "source": "/audioplaybackspeed/__grok/:path*", "destination": "/__grok/:path*" },
+    { "source": "/audioplaybackspeed/click.mp3", "destination": "/click.mp3" }
   ]
 }
